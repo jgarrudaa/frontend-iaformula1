@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full bg-neutral-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaddockBot — F1 Specialist AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
+    <style>
+        /* Estilização fina para a barra de rolagem do chat */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #171717;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+        /* Ajuste fino para renderização do Markdown dentro do chat */
+        .markdown-content p { margin-bottom: 0.5rem; }
+        .markdown-content p:last-child { margin-bottom: 0; }
+        .markdown-content strong { color: #f5f5f5; font-weight: 600; }
+        .markdown-content ul { list-style-type: disc; margin-left: 1.25rem; margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-neutral-200 antialiased bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-neutral-900 via-neutral-950 to-black">
+
+    <header class="bg-neutral-900/80 backdrop-blur-md border-b border-neutral-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="bg-red-600 text-white p-2.5 rounded-xl shadow-lg shadow-red-600/20 flex items-center justify-center animate-pulse">
+                <i class="fa-solid fa-flag-checkered text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-black tracking-wider uppercase text-white flex items-center gap-2">
+                    Paddock<span class="text-red-500">Bot</span>
+                </h1>
+                <p class="text-xs text-neutral-400 font-medium tracking-wide">Especialista em Fórmula 1</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-2 bg-neutral-950 px-3 py-1.5 rounded-full border border-neutral-800">
+                <span id="status-dot" class="h-2.5 w-2.5 rounded-full bg-neutral-500 transition-all duration-300"></span>
+                <span id="connection-status" class="text-xs font-bold uppercase tracking-wider text-neutral-400">Desconectado</span>
+            </div>
+        </div>
+    </header>
+
+<main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 flex flex-col md:flex-row gap-6 overflow-hidden h-[calc(100vh-80px)]">
+        
+        <section class="w-full md:w-64 flex flex-row md:flex-col gap-3 shrink-0">
+            <button id="iniciarBtn" class="flex-1 md:flex-initial flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-900/20 transition-all active:scale-[0.98]">
+                <i class="fa-solid fa-play"></i>
+                <span class="text-sm uppercase tracking-wide">Iniciar</span>
+            </button>
+            
+            <button id="encerrarBtn" class="flex-1 md:flex-initial flex items-center justify-center gap-3 bg-neutral-800 hover:bg-red-600/20 hover:text-red-400 text-neutral-400 font-bold py-3 px-4 rounded-xl border border-neutral-700/50 transition-all active:scale-[0.98]">
+                <i class="fa-solid fa-stop"></i>
+                <span class="text-sm uppercase tracking-wide">Encerrar</span>
+            </button>
+
+            <button id="limparBtn" class="flex-1 md:flex-initial flex items-center justify-center gap-3 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 font-semibold py-3 px-4 rounded-xl border border-neutral-800 transition-all active:scale-[0.98]">
+                <i class="fa-solid fa-trash-can"></i>
+                <span class="text-sm uppercase tracking-wide">Limpar</span>
+            </button>
+        </section>
+
+        <section class="flex-1 flex flex-col bg-neutral-900/50 rounded-2xl border border-neutral-800/80 shadow-2xl backdrop-blur-sm overflow-hidden h-full">
+            
+            <div id="chat-box" class="flex-1 p-4 md:p-6 overflow-y-auto flex flex-col space-y-4 bg-neutral-950/40 min-h-[300px]">
+                </div>
+
+            <div class="p-4 bg-neutral-900/90 border-t border-neutral-800/80 shrink-0">
+                <div class="flex items-center gap-3 bg-neutral-950 rounded-xl border border-neutral-800 p-2 focus-within:border-red-600 transition-colors">
+                    <input 
+                        type="text" 
+                        id="message-input" 
+                        placeholder="Pergunte sobre pilotos, regras, circuitos ou equipes..." 
+                        class="w-full bg-transparent text-white placeholder-neutral-500 text-sm pl-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    />
+                    <button 
+                        id="send-button" 
+                        class="bg-red-600 hover:bg-red-500 disabled:bg-neutral-800 text-white p-2.5 rounded-lg transition-all duration-200 shadow-md shadow-red-900/10 flex items-center justify-center h-10 w-10 disabled:cursor-not-allowed disabled:text-neutral-600"
+                    >
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </div>
+                <div class="text-[10px] text-neutral-500 text-center mt-2 font-medium tracking-wide">
+                    PaddockBot está pronto no grid de largada. Mantenha as perguntas focadas no automobilismo.
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
